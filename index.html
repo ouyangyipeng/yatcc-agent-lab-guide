@@ -1,0 +1,581 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>YatCC Agent Lab 使用指南 · 一个目标，三层协作</title>
+    <meta
+      name="description"
+      content="从一份观测周报开始，亲手尝试 Agent 分工、材料授权和成果核对。观看 38 秒短片，切换两组球体绕流计算结果，了解 YatCC Agent Lab 的三层架构。"
+    />
+    <meta name="theme-color" content="#fafcff" />
+    <meta property="og:title" content="YatCC Agent Lab 使用指南" />
+    <meta
+      property="og:description"
+      content="一个目标，三层协作。用观测周报和球体绕流两个案例，了解科研任务如何从分工走到交付。"
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="https://oyyp.nexa-lang.com/yatcc-agent-lab-guide/assets/poster.png" />
+    <link rel="icon" href="assets/mark.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="guide.css" />
+    <script src="guide.js" defer></script>
+  </head>
+  <body>
+    <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+      <symbol id="outside" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13" /></symbol>
+      <symbol id="right" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7" /></symbol>
+      <symbol id="down" viewBox="0 0 24 24"><path d="M12 3v17m-7-7 7 7 7-7" /></symbol>
+      <symbol id="download" viewBox="0 0 24 24"><path d="M4 15v5h16v-5M12 3v12m-5-5 5 5 5-5" /></symbol>
+      <symbol id="duplicate" viewBox="0 0 24 24">
+        <rect x="8" y="8" width="13" height="13" rx="2" />
+        <path d="M15 5V3H3v12h2" />
+      </symbol>
+
+      <symbol id="enlarge" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6M9 21H3v-6" /></symbol>
+      <symbol id="play" viewBox="0 0 24 24">
+        <path d="m8 5 11 7-11 7Z" fill="currentColor" stroke-width="1.5" />
+      </symbol>
+      <symbol id="x-close" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5" /></symbol>
+      <symbol id="bars" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18" /></symbol>
+      <symbol id="check" viewBox="0 0 24 24"><path d="m3 12 6 6L21 5" /></symbol>
+      <symbol id="github" viewBox="0 0 24 24">
+        <path
+          fill="currentColor"
+          stroke="none"
+          d="M12 .7a11.6 11.6 0 0 0-3.66 22.62c.58.1.79-.25.79-.56v-2.21c-3.23.7-3.91-1.37-3.91-1.37-.53-1.34-1.29-1.7-1.29-1.7-1.05-.72.08-.71.08-.71 1.16.08 1.78 1.2 1.78 1.2 1.04 1.78 2.72 1.27 3.39.96.1-.75.41-1.27.74-1.56-2.58-.29-5.29-1.29-5.29-5.73 0-1.27.45-2.31 1.2-3.12-.12-.29-.52-1.47.11-3.08 0 0 .98-.31 3.19 1.19a11.13 11.13 0 0 1 5.81 0c2.22-1.5 3.19-1.19 3.19-1.19.64 1.61.24 2.79.12 3.08.74.81 1.19 1.85 1.19 3.12 0 4.45-2.72 5.43-5.3 5.72.42.36.79 1.07.79 2.15v3.25c0 .31.21.67.8.56A11.6 11.6 0 0 0 12 .7Z"
+        />
+      </symbol>
+    </svg>
+    <a class="skip" href="#start">跳到操作指南</a>
+    <header class="mast">
+      <div class="wrap topbar">
+        <a href="#overview" class="brand" aria-label="YatCC Agent Lab 首页"
+          ><img alt="" src="assets/mark.svg" width="31" height="33" /><b>YatCC</b> Agent Lab</a
+        >
+        <nav id="nav" aria-label="指南章节">
+          <a href="#overview" aria-current="location">概览</a>
+          <a href="#start">快速上手</a>
+          <a href="#layers">三层架构</a>
+          <a href="#sphere">绕流实验</a>
+          <a href="#faq">常见问题</a>
+        </nav>
+        <div class="actions">
+          <a
+            class="gh"
+            href="https://github.com/ouyangyipeng/yatcc-agent-lab-guide"
+            aria-label="前往 GitHub 文档仓库"
+            title="GitHub 文档仓库"
+            ><svg class="ic"><use href="#github" /></svg
+          ></a>
+          <a href="#start" class="cta small" data-live="home"
+            >打开工作台 <svg class="ic"><use href="#outside" /></svg
+          ></a>
+          <button id="menu" aria-label="打开目录" aria-controls="nav" aria-expanded="false">
+            <svg class="ic"><use href="#bars" /></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+    <main>
+      <section id="overview" class="hero" aria-labelledby="hero-title">
+        <div class="wrap spread">
+          <div class="intro">
+            <div class="eyebrow first"><span>使用指南</span><i></i>FIELD GUIDE</div>
+            <h1 id="hero-title">一个目标<span>三层协作</span></h1>
+            <p>
+              把目标和材料交给 YatCC Agent
+              Lab。管理层拆解任务，执行层分工协作，资源层提供算力、工具和数据。你可以随时调整方向，核对结论的出处。
+            </p>
+            <div class="hero-links">
+              <a href="#start" class="cta"
+                >跟着案例上手<svg class="ic"><use href="#down" /></svg
+              ></a>
+              <button id="watch" aria-haspopup="dialog">
+                <span class="play"
+                  ><svg class="ic"><use href="#play" /></svg></span
+                >观看短片 <span class="time">00:38</span>
+              </button>
+            </div>
+          </div>
+          <figure class="figure" aria-label="三层架构分解图，点选任意一层查看周报案例中的分工">
+            <div class="iso">
+              <svg class="underlay" viewBox="0 0 820 690" fill="none" aria-hidden="true">
+                <defs>
+                  <pattern id="paper" width="48" height="24" patternUnits="userSpaceOnUse">
+                    <path d="M0 0 48 24M48 0 0 24" stroke="#789bef" stroke-width=".86" opacity=".55" />
+                  </pattern>
+                  <radialGradient id="radial">
+                    <stop offset=".36" stop-color="white" />
+                    <stop offset="1" stop-color="white" stop-opacity="0" />
+                  </radialGradient>
+                  <mask id="fade"><ellipse cx="335" cy="560" rx="452" ry="149" fill="url(#radial)" /></mask>
+                </defs>
+                <rect width="820" height="690" fill="url(#paper)" mask="url(#fade)" />
+                <path d="M29 93v-18h18m725 0h18v18M29 563v18h18m725 0h18v-18" stroke="#93aeec" stroke-width="1.05" />
+                <path
+                  d="M59 311v223l275 116 276-116V311M118 148v384m434 0V148M335 25v618"
+                  stroke="#99aece"
+                  stroke-width="1.05"
+                  stroke-dasharray="4 7"
+                />
+                <g transform="translate(63,501)" stroke="#36569a" stroke-width="1.5">
+                  <path d="M0-41V0l-33 16M0 0l34 16" />
+                  <circle r="3.8" fill="#174bff" stroke="white" />
+                  <g fill="#36569a" stroke="none" font-family="monospace" font-size="13">
+                    <text x="-4" y="-48">Z</text>
+                    <text x="-48" y="24">Y</text>
+                    <text x="39" y="24">X</text>
+                  </g>
+                </g>
+              </svg>
+              <div class="board resource"><img src="assets/resources.png" alt="" width="1675" height="1000" /></div>
+              <svg class="bridges lower" viewBox="0 0 820 690" aria-hidden="true">
+                <path d="M111 316v201M559 316v201M335 408v122M241 390v139M428 390v139" />
+              </svg>
+              <div class="board team"><img src="assets/team.png" alt="" width="1675" height="1000" /></div>
+              <svg class="bridges upper" viewBox="0 0 820 690" aria-hidden="true">
+                <path d="M154 145v170M514 145v170M335 213v137M244 184v117M427 184v117" />
+              </svg>
+              <div class="board control"><img src="assets/control.png" alt="" width="1675" height="1000" /></div>
+              <svg class="pointers" viewBox="0 0 820 690" fill="none" aria-hidden="true">
+                <g>
+                  <path d="m476 116 40-34h134" />
+                  <circle cx="476" cy="116" r="5" />
+                </g>
+                <g>
+                  <path d="m505 310 49-37h96" />
+                  <circle cx="505" cy="310" r="5" />
+                </g>
+                <g>
+                  <path d="m555 514 49-38h46" />
+                  <circle cx="555" cy="514" r="5" />
+                </g>
+              </svg>
+              <a class="pin pin1" href="#layers" data-layer="manage"
+                ><b>01</b><strong>管理层</strong><span>规划与验收</span></a
+              >
+              <a class="pin pin2" href="#layers" data-layer="execute"
+                ><b>02</b><strong>执行层</strong><span>分工与协作</span></a
+              >
+              <a class="pin pin3" href="#layers" data-layer="resource"
+                ><b>03</b><strong>资源层</strong><span>算力与工具</span></a
+              >
+            </div>
+          </figure>
+        </div>
+      </section>
+
+      <section class="part walkthrough" id="start" aria-labelledby="start-title">
+        <div class="wrap">
+          <div class="eyebrow"><b>01</b> 快速上手</div>
+          <div class="chapter">
+            <h2 id="start-title">用两份材料写一份周报</h2>
+            <a class="textlink" href="samples/观测周报示例.zip" download
+              ><svg class="ic"><use href="#download" /></svg>下载示例材料 <span>ZIP</span></a
+            >
+          </div>
+          <p class="lead">试着为观测站写周报。跟着四步操作，算出早晚班的采样占比，再查到维护记录在原文的哪一页。</p>
+          <div class="walk">
+            <div class="steps" aria-label="周报操作步骤">
+              <div class="step chosen">
+                <h3>
+                  <button class="step-select" aria-expanded="true" aria-controls="step1">
+                    <span>1</span>提交目标与材料 <svg class="ic"><use href="#right" /></svg>
+                  </button>
+                </h3>
+                <div id="step1" class="step-body">
+                  <p>解压示例包，把 CSV 和 PDF 一起拖入工作台。也可以分别下载这两个文件。</p>
+                  <div class="files">
+                    <a href="samples/采样记录.csv" download
+                      >采样记录.csv <svg class="ic"><use href="#download" /></svg></a
+                    ><a href="samples/站点说明.pdf" download
+                      >站点说明.pdf <svg class="ic"><use href="#download" /></svg
+                    ></a>
+                  </div>
+                  <div class="quote">
+                    <p id="prompt">
+                      写一份站点观测周报。按班次统计记录数和占比，保留一位小数。说明本周的维护情况，标明原文页码。
+                    </p>
+                    <button data-copy="prompt">
+                      <svg class="ic"><use href="#duplicate" /></svg><span>复制任务</span>
+                    </button>
+                  </div>
+                  <p>在「任务偏好」中选「并行与复核」，保存偏好后点「发送任务」。</p>
+                </div>
+              </div>
+              <div class="step">
+                <h3>
+                  <button class="step-select" aria-expanded="false" aria-controls="step2">
+                    <span>2</span>查看分工与授权 <svg class="ic"><use href="#right" /></svg>
+                  </button>
+                </h3>
+                <div id="step2" class="step-body" hidden>
+                  <p>
+                    团队组装后自动开始工作。在「调度图」中点选统计员 A，沿蓝线看它拿到了哪些工具、能读取哪份文件。
+                  </p>
+                  <p>切到「分配明细」，可以区分已授权的工具和实际调用过的工具。角色名称和分工会随目标变化。</p>
+                  <button class="inline-action" data-image="matrix" aria-haspopup="dialog">
+                    放大查看分配明细 <svg class="ic"><use href="#enlarge" /></svg>
+                  </button>
+                </div>
+              </div>
+              <div class="step">
+                <h3>
+                  <button class="step-select" aria-expanded="false" aria-controls="step3">
+                    <span>3</span>核对数字和引用 <svg class="ic"><use href="#right" /></svg>
+                  </button>
+                </h3>
+                <div id="step3" class="step-body" hidden>
+                  <p>
+                    早班有两行记录，相加是 19 条。晚班有 11 条。用总数 30 做分母，两个占比分别为
+                    <strong>63.3%</strong> 和 <strong>36.7%</strong>。
+                  </p>
+                  <p>
+                    在「成果」中点维护说明旁的页码引用，核对第 2
+                    页。周五全站维护一小时，但材料没给出各班有效采样时长，因此不能据此判断哪个班次效率更高。
+                  </p>
+                </div>
+              </div>
+              <div class="step">
+                <h3>
+                  <button class="step-select" aria-expanded="false" aria-controls="step4">
+                    <span>4</span>修订并导出成果 <svg class="ic"><use href="#right" /></svg>
+                  </button>
+                </h3>
+                <div id="step4" class="step-body" hidden>
+                  <p>在正文中选中一段文字，点「修改选段」。新版本生成后，点「对比」检查数字和引用有没有变化。</p>
+                  <div class="quote">
+                    <p id="revision">保留表格，补一句为什么不能只凭记录数比较两个班次的采样效率。</p>
+                    <button data-copy="revision">
+                      <svg class="ic"><use href="#duplicate" /></svg><span>复制修改要求</span>
+                    </button>
+                  </div>
+                  <p>点成果右上角的下载图标，保存当前版本和证据摘录。要留存完整调度记录，请从用量面板另行导出。</p>
+                </div>
+              </div>
+            </div>
+            <figure class="capture">
+              <button id="zoom" aria-label="放大当前工作台截图" aria-haspopup="dialog">
+                <img
+                  id="shot"
+                  src="assets/request.png"
+                  alt="任务工作台中已经放入采样记录和站点说明两份材料"
+                  width="2448"
+                  height="1530"
+                  loading="lazy"
+                />
+                <span
+                  ><svg class="ic"><use href="#enlarge" /></svg
+                ></span>
+              </button>
+              <figcaption>
+                <div aria-live="polite">
+                  <em id="step-number">01 / 04</em><span id="shot-label">把两份材料和任务一起发送</span>
+                </div>
+                <div class="arrows">
+                  <button id="prev" aria-label="上一步" disabled>
+                    <svg class="ic back"><use href="#right" /></svg></button
+                  ><button id="next" aria-label="下一步">
+                    <svg class="ic"><use href="#right" /></svg>
+                  </button>
+                </div>
+              </figcaption>
+            </figure>
+          </div>
+          <div class="note-row">
+            <span>操作提示</span>
+            <p>
+              运行中，直接在「对话」里补充要求。要立刻暂停，点「打断」。如果需要换人或调整权限，在「管理层 ·
+              调整分工」里提出要求，核对变更后点「应用并继续」。
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="part architecture" id="layers" aria-labelledby="layers-title">
+        <div class="wrap">
+          <div class="eyebrow"><b>02</b> 三层架构</div>
+          <h2 id="layers-title">每位成员能读哪些材料？</h2>
+          <p class="lead">
+            管理层和执行层的 Agent 共用资源层提供的能力。点选 A、B 或 C，查看这次周报中每位成员的工具和数据权限。
+          </p>
+          <div class="schematic">
+            <div class="map-area">
+              <div class="map-col manager">
+                <div class="map-head"><span>01</span>管理层</div>
+                <div class="hub">
+                  <img src="assets/control.png" alt="" loading="lazy" width="1675" height="1000" />
+                  <strong>管理 Agent</strong>
+                  <span>规划 · 监督 · 验收</span>
+                </div>
+              </div>
+              <svg class="branch" aria-hidden="true" viewBox="0 0 100 300" preserveAspectRatio="none">
+                <path d="M0 150H28Q40 150 40 138V62Q40 50 52 50H100" />
+                <path d="M0 150H100" />
+                <path d="M0 150H28Q40 150 40 162V238Q40 250 52 250H100" />
+              </svg>
+              <div class="map-col members">
+                <div class="map-head"><span>02</span>执行层</div>
+                <div class="crew" role="group" aria-label="切换周报团队成员">
+                  <button data-role="0" aria-pressed="true">
+                    <b>A</b><span>统计员<small>计算采样占比</small></span>
+                  </button>
+                  <button data-role="1" aria-pressed="false">
+                    <b>B</b><span>说明员<small>提取维护依据</small></span>
+                  </button>
+                  <button data-role="2" aria-pressed="false">
+                    <b>C</b><span>独立复核员<small>交叉核对结论</small></span>
+                  </button>
+                </div>
+              </div>
+              <svg class="trunk" aria-hidden="true" viewBox="0 0 100 300" preserveAspectRatio="none">
+                <path d="M0 50H38Q50 50 50 62V138Q50 150 62 150H100" />
+                <path d="M0 150H100" />
+                <path d="M0 250H38Q50 250 50 238V162Q50 150 62 150H100" />
+              </svg>
+              <div class="map-col kit">
+                <div class="map-head"><span>03</span>资源层 <em id="role-code">/ A</em></div>
+                <dl id="kit-list" aria-live="polite">
+                  <div>
+                    <dt>模型</dt>
+                    <dd>DeepSeek V4.1 Flash</dd>
+                  </div>
+                  <div>
+                    <dt>算力</dt>
+                    <dd>CPU · 独立进程</dd>
+                  </div>
+                  <div>
+                    <dt>执行框架</dt>
+                    <dd>Pi Agent Core</dd>
+                  </div>
+                  <div>
+                    <dt>技能</dt>
+                    <dd id="skill">CSV 全表统计</dd>
+                  </div>
+                  <div>
+                    <dt>工具</dt>
+                    <dd id="tool">数据概览、表格统计、数值计算</dd>
+                  </div>
+                  <div>
+                    <dt>可读数据</dt>
+                    <dd id="access">采样记录.csv</dd>
+                  </div>
+                </dl>
+              </div>
+            </div>
+            <div class="map-caption">
+              <span id="role-tag">A / 统计员</span>
+              <p id="scope" aria-live="polite">
+                统计员按班次汇总整张表，计算占比。它能读 CSV，读不到说明员负责的 PDF。
+              </p>
+            </div>
+          </div>
+          <div class="reading">
+            <article id="manage">
+              <h3>管理层如何验收？</h3>
+              <p>
+                管理 Agent
+                根据目标确定分工和验收标准。发现统计有误，便让统计员重算，再把受影响的结果交给复核员。需要你补充关键材料时，工作台会给出具体问题。
+              </p>
+            </article>
+            <article id="execute">
+              <h3>执行员怎么协作？</h3>
+              <p>
+                A 和 B 并行工作，各自在独立进程中调用获准使用的工具。C
+                拿到两人的结论与引文摘录后开始复核。新目标可以采用不同分工，也可以让后一个人接着前一个人的结果做。
+              </p>
+            </article>
+            <article id="resource">
+              <h3>资源什么时候释放？</h3>
+              <p>
+                进程完成工作或被打断后，系统会回收占用的槽位。点「回放调度」可重看分配、工具调用和回收过程。回放只读取已有事件，不会再次调用模型。
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+      <section class="part experiment" id="sphere" aria-labelledby="sphere-title">
+        <div class="wrap">
+          <div class="eyebrow"><b>03</b> 绕流实验</div>
+          <h2 id="sphere-title">球后的水流会反向吗？</h2>
+          <p class="lead">当雷诺数从 20 提高到 80，球后同一点的流动方向会变吗？切换工况，对照第 800 步的中心切片。</p>
+          <div class="experiment-grid">
+            <figure class="field-wrap">
+              <div class="field">
+                <img
+                  id="fluid"
+                  src="assets/wake-80.webp"
+                  alt="雷诺数 80，球后出现中心线回流区"
+                  width="1584"
+                  height="808"
+                  loading="lazy"
+                />
+                <div class="field-id"><span id="re-label">Re = 80</span><span>STEP 0800</span></div>
+                <span class="inflow"
+                  >来流 <svg class="ic"><use href="#right" /></svg
+                ></span>
+                <span class="probe"><b></b><span id="probe-value">−0.109</span></span>
+                <span class="measure">1 D</span>
+              </div>
+              <figcaption>
+                <span>轴向速度 u<sub>x</sub> / U</span><span class="scale">−0.22 <i></i> 1.30</span>
+              </figcaption>
+            </figure>
+            <div class="experiment-data">
+              <div class="switch" role="group" aria-label="选择雷诺数">
+                <button data-re="20" aria-pressed="false">Re = 20</button>
+                <button data-re="80" aria-pressed="true">Re = 80</button>
+              </div>
+              <div aria-live="polite">
+                <h3 id="wake-title">测点处的水流反向了</h3>
+                <p id="wake-body">在球心下游一个球径处，轴向速度为负值，说明这个点的流动方向与来流相反。</p>
+                <dl class="readout">
+                  <div>
+                    <dt>1D 处轴向速度比</dt>
+                    <dd id="u1">−0.109</dd>
+                  </div>
+                  <div>
+                    <dt>2D 处轴向速度比</dt>
+                    <dd id="u2">+0.251</dd>
+                  </div>
+                  <div>
+                    <dt>球后回流长度</dt>
+                    <dd id="wake">0.833 D</dd>
+                  </div>
+                </dl>
+              </div>
+            </div>
+          </div>
+          <p class="method">
+            D 为球径，U 为来流速度。测点距离从球心算起，回流长度从球后缘算起。图片由 81 × 35 × 35 网格上的 D3Q19
+            格子玻尔兹曼计算生成，未做网格和时间收敛性验证，仅用于教学演示。
+          </p>
+          <div class="run-strip">
+            <div>
+              <h3>在原理演示里重跑一次</h3>
+              <p>
+                打开「任务配置」，选「并行 +
+                独立复核」。想观察跨工况读取如何被拦截，可同时打开「越权演练」。保存配置后点「生成执行方案」，检查权限，再点「批准并执行」。
+              </p>
+            </div>
+            <a class="cta" data-live="demo" href="#sphere"
+              >打开绕流演示 <svg class="ic"><use href="#outside" /></svg
+            ></a>
+          </div>
+        </div>
+      </section>
+      <section class="part faq" id="faq" aria-labelledby="faq-title">
+        <div class="wrap faq-layout">
+          <div>
+            <div class="eyebrow"><b>04</b> 使用说明</div>
+            <h2 id="faq-title">常见问题</h2>
+            <p class="trial" id="trial-info">
+              本期体验站开放至北京时间 <br /><time datetime="2026-12-28T19:19:00+08:00"
+                >2026 年 12 月 28 日 19:19</time
+              >。<br />本指南、短片和示例可继续查看。
+            </p>
+          </div>
+          <div class="questions">
+            <details open>
+              <summary>实际工作和原理演示，应该从哪里开始？</summary>
+              <p>
+                自己的任务从「打开工作台」进入，提交后自动组装团队并开始执行。如果想逐步查看计划、批准权限、观察求解过程，请进入「绕流实验」下的原理演示。阅读本指南、播放短片和切换参考切片都不会调用模型。
+              </p>
+            </details>
+            <details>
+              <summary>可以带哪些材料？扫描版 PDF 能用吗？</summary>
+              <p>
+                支持 CSV、带文字层的 PDF、DOCX 正文、UTF-8 编码的 TXT、Markdown 和
+                JSON。扫描版需要先做文字识别。一次可添加 5 份材料，一个会话共 8 份，每份不超过 10 MB 和 25 万字符，PDF
+                最多 100 页。CSV 最多 15,000 行、60 列。
+              </p>
+            </details>
+            <details>
+              <summary>换到自己的课题，要提前配置专业角色吗？</summary>
+              <p>
+                直接写明目标、材料和交付要求即可。例如，上传两份实验记录，要求按测试条件对齐结果，标出不能直接比较的数据。想指定做法，可以打开「任务偏好」，在「配置扩展」中选择「请子
+                Agent 设计」。生成专用配置后，从管理 Agent 的详情里下载，下一次通过「导入专用配置」复用。
+              </p>
+            </details>
+            <details>
+              <summary>怎么换方向、暂停任务或重新分工？</summary>
+              <p>
+                补充要求可在「对话」里直接说，调整执行细节可选「执行层 ·
+                直接补充」。点击「打断」会停止当前执行，随后可以继续。要用同一批材料换题，可点「新目标」重新分工。换一批无关材料时，建议新建会话。
+              </p>
+            </details>
+            <details>
+              <summary>看到「部分成果」时该怎么做？</summary>
+              <p>
+                先看「进展」里标出的缺口。若缺少原件或某一列数据，把材料补进对话，说明希望复核的结论。如果现有材料只能支持部分判断，可以要求保留可核验的内容，把未确认的部分列为待办。
+              </p>
+            </details>
+            <details>
+              <summary>关闭页面后会停止吗？怎么留住成果？</summary>
+              <p>
+                返回首页或关掉浏览器不会停止正在运行的任务。要停止请点「打断」，已发出的模型请求仍可能计费。同一浏览器可从「最近会话」返回，切换浏览器或清除
+                Cookie 后无法沿用原会话。工作记录只保存在服务内存，重启或体验到期后会丢失，请及时导出。
+              </p>
+            </details>
+            <details>
+              <summary>文件在哪里处理？其他人能看到吗？</summary>
+              <p>
+                体验站按浏览器会话隔离材料。浏览器提取的文字和表格会送到香港体验机，相关内容可能发给阿里云百炼，短材料可能全文发送。请只用有权分享的非敏感材料，用完可在用量面板清除会话。指南截图来自本地示例，云端运行时算力标为
+                ECS CPU。
+              </p>
+            </details>
+            <details>
+              <summary>模型、算力和检索服务是怎么接入的？</summary>
+              <p>
+                本期体验站以 ECS CPU 执行任务，管理、执行和复核使用百炼的 DeepSeek V4.1 Flash。GPU
+                和远端集群没有接入。自由任务可按需检索 MCP
+                公开目录来选择配置，不会自动安装其中的程序。绕流演示使用预先整理的四份公开资料。
+              </p>
+            </details>
+          </div>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <div class="wrap foot">
+        <div>
+          <a class="brand" href="#overview"
+            ><img src="assets/mark.svg" alt="" width="25" height="27" /><b>YatCC</b> Agent Lab</a
+          ><span>中山大学 · arcSYSu LAB</span>
+        </div>
+        <div>
+          <a href="https://github.com/ouyangyipeng/yatcc-agent-lab-guide"
+            >GitHub <svg class="ic"><use href="#outside" /></svg></a
+          ><a href="#overview"
+            >回到顶部 <svg class="ic up"><use href="#down" /></svg
+          ></a>
+        </div>
+      </div>
+    </footer>
+    <dialog id="lightbox" aria-labelledby="dialog-title">
+      <div class="dialog-top">
+        <span id="dialog-title"></span>
+        <div>
+          <button id="actual" aria-pressed="false">查看原图</button
+          ><button id="close" aria-label="关闭">
+            <svg class="ic"><use href="#x-close" /></svg>
+          </button>
+        </div>
+      </div>
+      <div class="viewport">
+        <img id="large" alt="" hidden /><video
+          id="film"
+          aria-label="YatCC Agent Lab 三层协作介绍短片，配乐和画面文字"
+          preload="none"
+          controls
+          playsinline
+          hidden
+          poster="assets/poster.png"
+        >
+          <source src="assets/agent-lab.mp4" type="video/mp4" />
+          <track kind="captions" src="assets/zh.vtt" srclang="zh" label="简体中文" />
+        </video>
+      </div>
+    </dialog>
+  </body>
+</html>
