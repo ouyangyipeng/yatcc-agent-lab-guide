@@ -1,0 +1,936 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>系统设计与架构 · YatCC Agent Lab 开发者文档</title>
+    <meta
+      name="description"
+      content="同一份观测周报，谁能读原件，出了错谁重做？从工作空间、调度与权限到证据验收，了解 YatCC Agent Lab 的实现、适用条件与接入边界。"
+    />
+    <meta name="theme-color" content="#ffffff" />
+    <meta property="og:title" content="YatCC Agent Lab · 系统设计与架构" />
+    <meta property="og:description" content="从一份周报和一次球体绕流实验，了解管理层、执行层与资源层怎样协作。" />
+    <meta property="og:image" content="https://oyyp.nexa-lang.com/yatcc-agent-lab-guide/assets/poster.png" />
+    <link rel="icon" type="image/svg+xml" href="../assets/mark.svg" />
+    <link rel="stylesheet" href="../guide.css" />
+    <link rel="stylesheet" href="architecture.css" />
+    <script src="architecture.js" defer></script>
+  </head>
+  <body>
+    <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+      <symbol id="next" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7" /></symbol>
+      <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13" /></symbol>
+      <symbol id="link" viewBox="0 0 24 24">
+        <path d="m8.5 15.5 7-7M9.5 6.5l3-3a5.65 5.65 0 1 1 8 8l-3 3M14.5 17.5l-3 3a5.65 5.65 0 0 1-8-8l3-3" />
+      </symbol>
+      <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q8 2 2 4v15q6-2 10 1 4-3 10-1V4q-6-2-10 2v14" /></symbol>
+      <symbol id="menu-lines" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18" /></symbol>
+      <symbol id="tick" viewBox="0 0 24 24"><path d="m3 12 6 6L21 5" /></symbol>
+    </svg>
+    <a href="#overview" class="skip">跳到架构正文</a>
+    <header class="mast">
+      <div class="wrap topbar">
+        <a class="brand" href="../" aria-label="返回 YatCC Agent Lab 使用指南"
+          ><img width="31" height="33" alt="" src="../assets/mark.svg" /><b>YatCC</b> Agent Lab</a
+        >
+        <div class="editions" aria-label="切换文档">
+          <a href="../"
+            ><svg class="ic"><use href="#book" /></svg>使用指南</a
+          >
+          <a href="#overview" aria-current="page">开发者文档</a>
+        </div>
+        <div class="actions">
+          <a href="https://github.com/ouyangyipeng/yatcc-agent-lab-guide" class="repo"
+            >文档仓库 <svg class="ic"><use href="#external" /></svg
+          ></a>
+          <button type="button" class="share" aria-label="复制当前章节链接">
+            <svg class="ic"><use href="#link" /></svg><span aria-live="polite">复制链接</span>
+          </button>
+        </div>
+      </div>
+      <div class="mobile-index">
+        <button id="toc-toggle" aria-expanded="false" aria-controls="toc">
+          <svg class="ic"><use href="#menu-lines" /></svg>章节目录 <span id="here">系统总图</span>
+        </button>
+      </div>
+    </header>
+    <div class="wrap layout">
+      <aside id="toc" aria-label="页面索引">
+        <div class="rail">
+          <h2>设计与选型</h2>
+          <a href="#overview" aria-current="location"><span>01</span>系统总图</a>
+          <a href="#environment"><span>02</span>动态环境与算力</a>
+          <a href="#choice"><span>03</span>什么时候值得接入</a>
+          <h2>运行机制</h2>
+          <a href="#runtime"><span>04</span>一次任务的生命周期</a>
+          <a href="#access"><span>05</span>授权与证据</a>
+          <a href="#revision"><span>06</span>验收和定向修订</a>
+          <h2>开发接入</h2>
+          <a href="#domain"><span>07</span>扩展一个任务域</a>
+          <a href="#interfaces"><span>08</span>接口与状态</a>
+          <a href="#platform"><span>09</span>平台接入与费用</a>
+          <a href="#adoption"><span>10</span>上线前的验证</a>
+          <div class="side-links">
+            <a href="../#start"
+              >跟做观测周报 <svg class="ic"><use href="#next" /></svg
+            ></a>
+            <a href="../#sphere"
+              >查看绕流切片 <svg class="ic"><use href="#next" /></svg
+            ></a>
+          </div>
+        </div>
+      </aside>
+      <main id="manual">
+        <section id="overview" aria-labelledby="title">
+          <div class="overline">YatCC Agent Lab <i></i> 开发者文档</div>
+          <h1 id="title">系统设计与架构</h1>
+          <p class="standfirst">
+            用户提交目标和材料，管理 Agent
+            规划分工，宿主程序为每位执行员准备工具、材料权限和独立进程。试着在下图切换同一份周报的两种分工，看看机器和模型不变时，工作流程怎样变化。
+          </p>
+          <div class="jump-links">
+            <a href="#environment"
+              >环境怎么组装 <svg class="ic"><use href="#next" /></svg></a
+            ><a href="#choice"
+              >什么时候值得接入 <svg class="ic"><use href="#next" /></svg></a
+            ><a href="#revision"
+              >试一次定向修订 <svg class="ic"><use href="#next" /></svg
+            ></a>
+          </div>
+          <figure class="system-plate">
+            <div class="plate-bar">
+              <span class="fig-no">FIG. 01 <i></i> 三层架构</span>
+              <div class="modes" role="group" aria-label="切换示例任务">
+                <button data-domain="solo" aria-pressed="false">单人整理</button
+                ><button data-domain="open" aria-pressed="true">并行复核</button>
+                <button data-domain="sphere" aria-pressed="false">球体绕流</button>
+              </div>
+            </div>
+            <div class="diagram">
+              <div class="layer">
+                <div class="layer-tag"><span>01</span>管理层</div>
+                <img src="../assets/control.png" alt="" width="1675" height="1000" />
+                <strong id="plan-name">两人并行，另设复核</strong>
+                <span id="plan-line">先运行 A、B，再启动 C</span>
+              </div>
+              <div class="connector">
+                <span>分派</span
+                ><svg viewBox="0 0 80 38" fill="none" aria-hidden="true">
+                  <path d="M1 7H77l-7-5m7 5-7 5" />
+                  <path d="M79 31H3l7-5m-7 5 7 5" /></svg
+                ><span>提交</span>
+              </div>
+              <div class="layer">
+                <div class="layer-tag"><span>02</span>执行层</div>
+                <img id="team-art" src="../assets/team.png" alt="" width="1675" height="1000" />
+                <strong id="engine-name">Pi Agent Core</strong>
+                <span id="engine-line">统计 · 原文核对 · 复核</span>
+              </div>
+              <div class="connector">
+                <span>申请</span
+                ><svg viewBox="0 0 80 38" fill="none" aria-hidden="true">
+                  <path d="M1 7H77l-7-5m7 5-7 5" />
+                  <path d="M79 31H3l7-5m-7 5 7 5" /></svg
+                ><span>返回</span>
+              </div>
+              <div class="layer">
+                <div class="layer-tag"><span>03</span>资源层</div>
+                <img src="../assets/resources.png" alt="" width="1675" height="1000" />
+                <strong id="resource-name">分别授权原件</strong>
+                <span id="resource-line">A 读表格 · B 读说明</span>
+              </div>
+              <div class="runtime-strip">
+                <strong>宿主运行时</strong><span>调度进程</span><i></i><span>核对授权</span><i></i
+                ><span>收集证据</span><i></i><span>回收资源</span>
+              </div>
+            </div>
+            <figcaption aria-live="polite">
+              <b id="case-mode">工作台 · 3 个角色</b
+              ><span id="case-desc">A 汇总 CSV，B 从 PDF 提取维护记录。C 只拿结论和引用摘录，不能直接读取原件。</span>
+            </figcaption>
+          </figure>
+          <p>
+            <strong>两层 Agent，共用一个资源层。</strong
+            >管理层决定怎样分工和验收，执行员在授权范围内选择操作。资源层提供模型、算力、工具和数据。横跨三层的宿主运行时是普通程序，它执行调度规则，也能拒绝超出授权的请求。
+          </p>
+        </section>
+
+        <section id="environment">
+          <div class="overline">02 <i></i> 动态配置</div>
+          <h2>提交任务后，服务器上改变了什么？</h2>
+          <p class="answer">
+            网页让用户提交任务、查看进度和调整分工。<strong>后台为每次任务单独组装执行环境。</strong>同一台服务器可以只启动一位执行员，也可以让两人分读不同的原件，再启动第三人复核。每种分工对应不同的进程、工具和文件授权。
+          </p>
+          <div class="environment-list">
+            <article>
+              <div class="scope-label">预先接入</div>
+              <div>
+                <h3>开发者准备可用能力</h3>
+                <p>
+                  模型接口、Pi
+                  执行框架、文件和统计工具、检索服务、绕流求解器由开发者接入。它们界定了系统能做什么。给角色取一个专业名称，不能让它获得缺失的软件和数据。
+                </p>
+              </div>
+            </article>
+            <article>
+              <div class="scope-label">按任务生成</div>
+              <div>
+                <h3>管理 Agent 设计工作方法</h3>
+                <p>
+                  根据目标、材料和偏好，选择协作方式、生成角色指令与技能步骤、提出文件分配和验收标准。已有方法不够时，配置设计员可以补充方法或参考
+                  MCP 目录。新配置只能组合已接入的能力。
+                </p>
+              </div>
+            </article>
+            <article>
+              <div class="scope-label">按运行创建</div>
+              <div>
+                <h3>宿主把计划变成运行中的进程</h3>
+                <p>
+                  宿主验证计划、启动独立执行员、按角色提供只读材料和工具，在结束或打断时回收进程。执行员可以向宿主申请调用，不能给自己扩权或自行安装依赖。
+                </p>
+              </div>
+            </article>
+          </div>
+          <h3>执行框架、隔离环境和算力各管一件事</h3>
+          <dl class="glossary">
+            <div>
+              <dt>Agent Harness</dt>
+              <dd>
+                管一个执行员如何工作，包括模型回合、上下文、工具反馈与中途指令。自由任务使用 Pi Agent
+                Core，绕流入口使用专用执行器。当前没有按任务自由切换第三方框架的菜单。
+              </dd>
+            </div>
+            <div>
+              <dt>执行隔离</dt>
+              <dd>
+                管进程能接触什么。体验站启动受限的 Node.js
+                子进程，通过宿主代理申请操作。没有逐任务新建虚拟机、构建容器镜像或让 Agent 自行安装软件的流程。
+              </dd>
+            </div>
+            <div>
+              <dt>资源层</dt>
+              <dd>
+                算力只回答在哪里计算。模型决定向谁请求推理，技能规定方法，工具实际执行计算与检索，数据授权限定可读范围。同一个
+                CPU 进程槽位可以先给统计员，回收后再给复核员。
+              </dd>
+            </div>
+          </dl>
+          <p class="callout">
+            <strong>不用 GPU 也能验证这个差别。</strong
+            >用同一份表格和说明文档，先选「独立执行」，再选「并行与复核」。检查两次的分配明细、工具记录和引文。即使底层机器和模型相同，角色、权限、交接顺序也会变化。上方示意图展示一种可能的分工。
+          </p>
+        </section>
+
+        <section id="choice">
+          <div class="overline">03 <i></i> 选型依据</div>
+          <h2>通用 Agent 够用吗？</h2>
+          <p class="answer">
+            如果只是算一次早晚班的采样占比，直接用通用 Agent
+            就够了。<strong>判断是否值得接入，最好看第二次任务。</strong>下周换一位同事来做，谁能读原件、数字按什么口径计算、交付前谁来复核，这些规则还能照常执行吗？
+          </p>
+          <p>
+            以同一份周报为例，早班 19 条、晚班 11
+            条，两种做法都能算出占比。团队还希望统计员只读表格，复核员只看报告和引文。假如维护说明需要补查，已经核过的统计应当保留。
+          </p>
+          <p>
+            <strong>远端执行解决的是任务在哪里运行。</strong
+            >换成云主机，仍要决定谁能用哪些数据、各步骤如何交接、结果怎样验收。通用 Agent
+            也能配合工具实现这套流程。选型时要看哪些工作已由团队的平台承担，哪些还得每次由操作者安排。
+          </p>
+          <div class="table-wrap">
+            <table class="comparison">
+              <caption>
+                同一份周报的两种组织方式
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">团队关心的事</th>
+                  <th scope="col">用通用 Agent 组织任务</th>
+                  <th scope="col">在 Agent Lab 中执行</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">如何分工</th>
+                  <td data-name="用通用 Agent 组织任务">可以直接描述分工，或把重复步骤写成技能和脚本。</td>
+                  <td data-name="在 Agent Lab 中执行">管理层生成计划，调度图列出每名成员的职责、工具和可读材料。</td>
+                </tr>
+                <tr>
+                  <th scope="row">谁能读原件</th>
+                  <td data-name="用通用 Agent 组织任务">
+                    需要核对现有工具和数据服务是否能按角色限制访问。只在提示词中约定分工，不能保证文件隔离。
+                  </td>
+                  <td data-name="在 Agent Lab 中执行">
+                    宿主按计划分发材料，再逐次检查请求。这个案例中，复核员能核对引文，但不能直接打开原件。
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">错了怎么改</th>
+                  <td data-name="用通用 Agent 组织任务">
+                    可以通过追问、脚本或已有工作流安排修订，并指定哪些内容要重新检查。
+                  </td>
+                  <td data-name="在 Agent Lab 中执行">
+                    管理层标出责任人，调度器沿依赖关系安排返工。补查 PDF 时，统计结果可以继续沿用。
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">如何交接</th>
+                  <td data-name="用通用 Agent 组织任务">
+                    把操作说明、工具配置、脚本与样例交给下一位同事，并确认执行环境一致。
+                  </td>
+                  <td data-name="在 Agent Lab 中执行">
+                    同事从浏览器提交材料、核对页码和版本。开发者集中维护工具接口、权限检查与交付规则。
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            仿真任务也有相同的取舍。开发者可以让通用 Agent
+            调用现有求解脚本。若整个课题组都要按相同的网格、测点和步数检查结果，就值得把这些条件写进<a href="#domain"
+              >求解器接口和检查程序</a
+            >，让每次运行都经过同一套检查。
+          </p>
+          <p class="callout">
+            <strong>接入也有成本。</strong
+            >团队要维护任务域、工具适配和验收规则。若现有平台已经能按角色授权、记录证据并处理返工，可以继续使用它。先选一项经常重复的任务，比较两次交接时需要多少人工配置和复查，再决定是否迁移。
+          </p>
+        </section>
+
+        <section id="runtime">
+          <div class="overline">04 <i></i> 运行机制</div>
+          <h2>从一次提交到一份可追溯的报告</h2>
+          <p>
+            沿用<a href="../#start">使用指南的两份材料</a>，按 CSV、PDF
+            的顺序上传。浏览器提取文本，服务端依次把文件编号为
+            <code>F1</code>、<code>F2</code>。下面沿着“周五维护一小时”这条结论，追踪它怎样进入周报。
+          </p>
+          <ol class="sequence">
+            <li>
+              <h3>接收目标，保存材料 <code>Workspace</code></h3>
+              <p>
+                浏览器保留 PDF
+                原始页序和每页在提取文本中的起始位置。工作空间保存文件索引、原文、用户要求和版本。管理层先看表头、行数和文档开头的摘录，再选择工作方法。
+              </p>
+            </li>
+            <li>
+              <h3>把目标变成可执行的分工 <code>Plan → Job</code></h3>
+              <p>
+                计划包含协作方式、监督策略、验收标准和角色列表。服务端检查文件编号是否存在、每份材料是否都有负责人。管理层可以委派配置设计员编写专用步骤，生成的指令不会自行新增工具或权限。
+              </p>
+            </li>
+            <li>
+              <h3>按依赖启动进程 <code>Session → Work</code></h3>
+              <p>
+                每次运行记录计划、事件和用量。并行模式下 A 和 B 分别启动，串行模式下 B 等 A
+                提交后再开始。选择「并行与复核」时，在主执行员的产物通过基础检查后再启动 C。
+              </p>
+            </li>
+            <li>
+              <h3>代理调用，记录返回值 <code>Broker → Evidence</code></h3>
+              <p>
+                B 请求读取
+                F2。宿主检查工具及文件范围，返回的每段文字携带实际页号。管理层可在执行中提出补充要求。执行员结束后，调度器回收进程，证据留在本轮运行记录中。
+              </p>
+            </li>
+            <li>
+              <h3>核对证据，形成版本 <code>Review → Edition</code></h3>
+              <p>
+                验收时，服务端用工具实际返回的内容建立来源索引。报告中的
+                <code>[F2:p2]</code> 对应第二页的摘录。用户点击引用就能打开原文，看到这条结论的依据和适用范围。
+              </p>
+            </li>
+          </ol>
+          <details class="developer">
+            <summary>开发者视角 · 查看这条证据的字段变化</summary>
+            <div class="detail-inner">
+              <p>以下是同一示例的字段节选，省略了其他页、时间和不相关字段。文件编号取决于上传顺序。</p>
+              <pre><code><span class="comment">// B 获准访问的文件，来自 Job.persona</span>
+{ "files": ["F2"], "stats": false, "lookup": true }
+
+<span class="comment">// 进程发给宿主的请求，page 表示读取段号</span>
+{ "name": "fs:read", "payload": { "file": "F2", "page": 1 } }
+
+<span class="comment">// 工具返回的 Evidence，page 表示 PDF 原始页号</span>
+{ "id": "F2", "page": 2, "label": "PDF 第 2 页 · 第 1 段",
+  "value": "…周五全站例行维护一小时，维护期间没有采样。…" }
+
+<span class="comment">// 本版成果可引用的 Citation</span>
+{ "key": "F2:p2", "id": "F2", "page": 2, "name": "站点说明.pdf",
+  "excerpt": "…周五全站例行维护一小时，维护期间没有采样。…" }</code></pre>
+              <p>
+                读取按字符分段，一段可能覆盖多页。正确的页码来自返回结果中的 <code>page</code>，不能从请求段号推断。
+              </p>
+            </div>
+          </details>
+        </section>
+
+        <section id="access">
+          <div class="overline">05 <i></i> 运行机制</div>
+          <h2>谁能打开原件？</h2>
+          <p>
+            角色说明决定分工，服务端决定一次调用能不能拿到数据。下图展示周报方案的实际边界。若另一个任务需要两人共读同一份材料，计划可以给两人分别授权。
+          </p>
+          <figure class="boundary">
+            <div class="plate-bar">
+              <span class="fig-no">FIG. 02 <i></i> 进程与数据边界</span><span class="mono">Node.js / IPC</span>
+            </div>
+            <div class="boundary-grid">
+              <div class="workers">
+                <h3>独立执行进程</h3>
+                <div><b>A</b>统计员 <span>F1</span></div>
+                <div><b>B</b>说明员 <span>F2</span></div>
+                <div><b>C</b>复核员 <span>无原件</span></div>
+              </div>
+              <div class="bus">
+                <span>工具请求</span
+                ><svg viewBox="0 0 80 38" fill="none" aria-hidden="true">
+                  <path d="M1 7H77l-7-5m7 5-7 5" />
+                  <path d="M79 31H3l7-5m-7 5 7 5" /></svg
+                ><span>结果与证据</span>
+              </div>
+              <div class="parent">
+                <h3>宿主进程</h3>
+                <div><b>Session</b>绑定执行进程与任务</div>
+                <div><b>OpenBroker</b>校验操作与文件范围</div>
+                <div><b>模型代理</b>在服务端调用百炼</div>
+              </div>
+              <div class="bus">
+                <span>按授权访问</span
+                ><svg viewBox="0 0 80 38" fill="none" aria-hidden="true">
+                  <path d="M1 7H77l-7-5m7 5-7 5" />
+                  <path d="M79 31H3l7-5m-7 5 7 5" /></svg
+                ><span>返回</span>
+              </div>
+              <div class="endpoints">
+                <h3>数据与服务</h3>
+                <div>会话材料库</div>
+                <div>统计与检索工具</div>
+                <div>模型服务</div>
+              </div>
+            </div>
+            <figcaption>
+              执行员只能通过所属进程的通信通道提出请求。宿主根据通道绑定的角色查授权，不采信消息里自报的身份。
+            </figcaption>
+          </figure>
+          <h3>以 B 读取 PDF 为例</h3>
+          <ul class="points">
+            <li>
+              <b>先限定工具。</b>Pi
+              只注册计划允许的工具。执行员申请调用时，宿主再按该角色的工具清单和当前执行阶段检查。
+            </li>
+            <li>
+              <b>再限定文件。</b>B 可以使用读文件工具，但它的材料子集只有 F2。即使它请求 F1，宿主也不会返回表格内容。C
+              接收 A、B 的报告和已引用的证据摘录，没有读取原件的工具。
+            </li>
+            <li>
+              <b>最后核对提交。</b>如果 B 没有返回任何与 F2
+              对应的工具证据，系统暂不采用这份报告，进入补查流程。完成、取消和失败都会触发进程回收。
+            </li>
+          </ul>
+          <p class="callout">
+            <strong>这里隔离的是工具和原件访问。</strong
+            >用户目标、共享约定、上游报告、引文摘录仍可能包含敏感信息。宿主可访问本会话材料，模型服务也可能收到原文。独立进程和文件授权不能替代组织级身份、内容脱敏和租户隔离。
+          </p>
+          <details class="developer">
+            <summary>为什么选 Pi？执行框架和调度器分别管什么？</summary>
+            <div class="detail-inner">
+              <p>
+                自由任务在独立 Node.js 子进程中嵌入 Pi Agent Core 1.10.0。Pi
+                管理对话上下文、工具参数、回合和中途指令。执行员通过进程间通信（IPC）申请推理和工具调用。宿主保留模型凭据，进程启动时不继承宿主环境变量。
+              </p>
+              <p>
+                将执行框架嵌入进程，便于为短任务只装入获准工具。代价是团队要自行维护进程生命周期、模型适配和工具协议。计划里的
+                <code>harness</code> 表示监督策略，切换它不会更换 Pi。绕流演示使用固定步骤的执行器。
+              </p>
+            </div>
+          </details>
+        </section>
+
+        <section id="revision">
+          <div class="overline">06 <i></i> 运行机制</div>
+          <h2>一处出错，谁需要重做？</h2>
+          <p>
+            周报初稿已交付，A 负责数字，B 负责说明，C
+            负责复核。切换验收意见，观察系统怎样处理已有成果。这里沿用「并行与复核」方案，展示调度规则，不会发起模型请求。
+          </p>
+          <figure class="revision-plate" data-path="source">
+            <div class="plate-bar">
+              <span class="fig-no">FIG. 03 <i></i> 修订路径</span>
+              <div class="modes" role="group" aria-label="选择验收问题">
+                <button data-issue="source" aria-pressed="true">补查原文</button>
+                <button data-issue="math" aria-pressed="false">重算占比</button>
+                <button data-issue="input" aria-pressed="false">缺少数据</button>
+              </div>
+            </div>
+            <div class="case-report" aria-live="polite">
+              <h3 id="issue-name">维护原因缺少原文依据</h3>
+              <p id="issue-note">报告引用了第 1 页的采样口径。管理层判定还需要核对维护记录，要求 B 补查第 2 页。</p>
+              <div class="repair-track">
+                <div class="fix-list">
+                  <div data-actor="A"><b>A</b><span>统计员</span><em id="a-action">沿用统计</em></div>
+                  <div data-actor="B" class="again"><b>B</b><span>说明员</span><em id="b-action">补查原文</em></div>
+                </div>
+                <svg class="fork" aria-hidden="true" viewBox="0 0 89 140" fill="none" preserveAspectRatio="none">
+                  <path d="M0 30 H23 Q35 30 35 42V58Q35 70 47 70H89" />
+                  <path d="M0 110 H23Q35 110 35 98V82Q35 70 47 70H89" />
+                </svg>
+                <div class="fix-list">
+                  <div data-actor="C" class="again"><b>C</b><span>复核员</span><em id="c-action">复核新证据</em></div>
+                </div>
+                <svg class="pass" aria-hidden="true" viewBox="0 0 64 28" fill="none" preserveAspectRatio="none">
+                  <path d="M0 14h60l-8-6m8 6-8 6" />
+                </svg>
+                <div class="outcome"><span id="decision">重新验收</span><em id="decision-code">revise</em></div>
+              </div>
+              <div class="receipt">
+                <span>本次处理</span>
+                <p id="resolution">
+                  A 的统计保留。B 提供带页号的摘录，C 再核对。原稿留在版本列表，新稿通过验收后交付。
+                </p>
+              </div>
+            </div>
+            <figcaption>
+              蓝色表示重新分派的执行员。运行中实际由管理层给出修订负责人，调度器再按依赖决定需要更新的其他成员。
+            </figcaption>
+          </figure>
+          <div class="two-notes">
+            <div>
+              <h3>程序可以检查哪些事？</h3>
+              <p>
+                分配的文件是否有工具证据、最终引用能否在证据索引中找到、JSON
+                输出能否解析。无法匹配的引用会标成「出处待核对」。
+              </p>
+            </div>
+            <div>
+              <h3>哪些事仍要人来判断？</h3>
+              <p>
+                读到一页不等于查全整份报告。页码存在也不能证明结论正确。统计口径、文献适用性和结论强度仍需回到原始材料判断。
+              </p>
+            </div>
+          </div>
+          <details class="developer">
+            <summary>修订算法 · 依赖传播与停止条件</summary>
+            <div class="detail-inner">
+              <p>
+                <code>assignments()</code> 先收集需要返工的角色。若采用串行工作流且 A 变化，B 也要更新。若存在复核员
+                C，执行员的修订会触发 C 再次核对。仅分配给主编的修改可在整合阶段处理。
+              </p>
+              <p>
+                <code>checkpoint()</code>
+                用“负责人、问题类别、当前证据键集合”识别本轮已处理的组合。有新组合才继续修订。若只剩重复问题，或需要用户补充事实，则保留
+                <code>partial</code> 版本并展示缺口。该判断比较键集合，不比较每段证据的语义。
+              </p>
+              <p>
+                工作空间的 <code>rejected</code> 在界面显示为「部分成果」。运行报错则进入
+                <code>failed</code
+                >。用户点击「打断」时，系统取消当前执行；新的运行代次防止旧结果覆盖新目标。继续执行时会启动新进程，在角色配置一致时尽量沿用摘要与证据。
+              </p>
+            </div>
+          </details>
+        </section>
+        <section id="domain">
+          <div class="overline">07 <i></i> 开发接入</div>
+          <h2>怎样接入一个新的求解器？</h2>
+          <p>
+            先区分两种需求。若只需要按新的写作规范整理同一批文件，可以在「任务偏好」里配置步骤和检查项。若需要实际运行求解器、解析专用数据或强制执行数值条件，开发者要实现新的任务域。
+          </p>
+          <div class="contract">
+            <div class="file-head"><span>Domain</span><code>server/domains.ts</code></div>
+            <dl>
+              <div>
+                <dt>plan</dt>
+                <dd>
+                  <b>决定要算什么</b>
+                  <p>把输入转成带有分工、资源、执行顺序和验收标准的计划。绕流案例中，A 和 B 各负责一个雷诺数。</p>
+                </dd>
+              </div>
+              <div>
+                <dt>broker</dt>
+                <dd>
+                  <b>决定允许怎样算</b>
+                  <p>定义每一步可接受的工具和参数。宿主核对工况、调用顺序和进度，接收求解器返回的切片。</p>
+                </dd>
+              </div>
+              <div>
+                <dt>verify</dt>
+                <dd>
+                  <b>检查产物是否合格</b>
+                  <p>
+                    用程序检查两名求解员是否到达同一目标步数、指标是否在允许范围内、报告是否齐全。检查失败会阻止正常交付。
+                  </p>
+                </dd>
+              </div>
+              <div>
+                <dt>verdict</dt>
+                <dd>
+                  <b>解释结果并给出结论</b>
+                  <p>管理层结合实测指标与执行报告判断目标是否满足。自由任务还支持把需要修改的内容分派回相应成员。</p>
+                </dd>
+              </div>
+            </dl>
+          </div>
+          <div class="solver">
+            <figure>
+              <img
+                src="../assets/wake-80.webp"
+                alt="雷诺数 80 时，球体后方的中心流场切片"
+                width="1584"
+                height="808"
+                loading="lazy"
+              />
+              <figcaption>Re = 80 <i></i> 第 800 步 <i></i> 中心切片</figcaption>
+            </figure>
+            <div>
+              <h3>已有实现 · 球体绕流</h3>
+              <p>
+                固定执行器在 CPU 上运行 WebAssembly 求解器。每 50
+                步回传一次切片，宿主检查形状、有限值、密度与速度。两个工况共享一次中途决策，可维持步数、各增加 200
+                步或停止。
+              </p>
+              <p>
+                在指南的第 800 步参考结果中，球心下游一个球径处的轴向速度比从 <b>+0.145</b> 变成
+                <b>−0.109</b>。该观察只适用于这组演示计算。
+              </p>
+              <a class="doc-link" href="../#sphere"
+                >切换两组参考切片 <svg class="ic"><use href="#next" /></svg
+              ></a>
+            </div>
+          </div>
+          <details class="developer">
+            <summary>从接口到实现 · 新增任务域涉及哪些模块？</summary>
+            <div class="detail-inner">
+              <p>
+                下列签名对应当前 TypeScript 工程内部接口。<code>broker</code> 创建当前角色的调用代理。<code
+                  >verify</code
+                >
+                通过时返回检查摘要，失败时抛出错误。
+              </p>
+              <pre><code>type Domain = {
+  plan: (input: Input, ask: Ask) =&gt; Promise&lt;Plan&gt;;
+  broker: (ctx: Context, sources: Library) =&gt;
+    Pick&lt;Broker, "dispatch" | "stage"&gt;;
+  verify: (run: Run, workers: Work[]) =&gt; string;
+  verdict: (ask: Ask, run: Run) =&gt; Promise&lt;Review&gt;;
+};</code></pre>
+              <ol>
+                <li>
+                  在
+                  <code>shared/catalog.ts</code>
+                  中定义输入、产物和允许的操作。先写明求解器的单位、边界条件和不合格结果。
+                </li>
+                <li>
+                  实现四个职责并在
+                  <code>server/domains.ts</code>
+                  中注册。明确采用现有执行框架还是新增固定执行器。新增执行器时同步接入进程创建、资源限制和取消流程。
+                </li>
+                <li>
+                  为新任务补齐输入校验、路由、调度分支、前端参数和结果视图。当前存在针对 <code>open</code>、<code
+                    >sphere</code
+                  >
+                  的专用分支，新增注册项本身不足以上线。
+                </li>
+                <li>用已知结果检查正确性，同时覆盖权限拒绝、缺失产物、取消后迟到的回包，以及资源能否释放。</li>
+              </ol>
+            </div>
+          </details>
+        </section>
+        <section id="interfaces">
+          <div class="overline">08 <i></i> 开发接入</div>
+          <h2>工作空间、运行与成果版本</h2>
+          <p>
+            工作空间 <code>Space</code> 保留一段持续协作的上下文。一轮执行对应一个
+            <code>Run</code>，其中每位成员有一条 <code>Work</code>。同一次运行可产生多份
+            <code>Edition</code>，每份都带正文、状态与当时的证据索引。
+          </p>
+          <div class="record-strip" aria-label="工作空间内的对象关系">
+            <div><b>Space</b><span>目标与材料</span></div>
+            <i>→</i>
+            <div><b>Run</b><span>一轮执行</span></div>
+            <i>→</i>
+            <div><b>Work</b><span>工具与证据</span></div>
+            <i>→</i>
+            <div><b>Edition</b><span>带引用的版本</span></div>
+          </div>
+          <p>
+            工作台和原理演示共用调度器，入口却有区别。工作台用
+            <code>startPrepared()</code> 在准备好计划后直接执行。绕流演示先进入
+            <code>approval</code>，收到批准后才求解。
+          </p>
+          <details class="developer">
+            <summary>查看前后端接口与返回含义</summary>
+            <div class="detail-inner">
+              <p>
+                以下路径属于体验站同源网页内部协议。GitHub Pages 只提供说明。云端通过会话 Cookie
+                定位访问者，写请求校验来源、JSON 类型和工作台标识。当前没有面向第三方的长期 API 凭据或版本兼容承诺。
+              </p>
+              <dl class="routes">
+                <div>
+                  <dt>GET /api/session</dt>
+                  <dd>打开或恢复当前浏览器的访问会话。打开页面不会触发模型推理。</dd>
+                </div>
+                <div>
+                  <dt>POST /api/spaces</dt>
+                  <dd>接收目标、提取后的文件和可选偏好。返回 201 与工作空间快照，执行在后台继续。</dd>
+                </div>
+                <div>
+                  <dt>GET /api/spaces/{id}</dt>
+                  <dd>查看当前阶段、计划和工作记录。前端在任务进行期间轮询，按事件顺序回放。</dd>
+                </div>
+                <div>
+                  <dt>POST /api/spaces/{id}</dt>
+                  <dd>通过 command 发送补充、调整、打断或继续等操作。修改选段还要核对当前版本和范围。</dd>
+                </div>
+                <div>
+                  <dt>GET /api/spaces/{id}/export</dt>
+                  <dd>
+                    导出 workspace 和 completed。completed 最多保留最近 8 个已记录的运行，导出中可能含原文摘录。
+                  </dd>
+                </div>
+                <div>
+                  <dt>POST /api/runs</dt>
+                  <dd>为绕流实验生成方案。随后向具体运行发送 approve，确认执行。</dd>
+                </div>
+                <div>
+                  <dt>GET /api/runs/{id}/export</dt>
+                  <dd>导出运行事件、数值和可用的切片数组。与工作空间导出的结构不同。</dd>
+                </div>
+              </dl>
+              <p>
+                应用返回 201 表示已接收。判断是否交付，应查看运行状态及成果版本。<code>draft</code>
+                是可继续修改的草稿，<code>partial</code> 标识仍有缺口，<code>final</code> 表示本轮验收通过。
+              </p>
+            </div>
+          </details>
+          <details class="developer">
+            <summary>查验示例 · 怎么从导出的 JSON 追到维护记录？</summary>
+            <div class="detail-inner">
+              <p>
+                打开工作台的用量面板，导出运行记录与工具证据。在周报示例中先选 CSV，再选
+                PDF。以同一次运行、同一版成果为准，依次查看下面三个位置。
+              </p>
+              <dl class="routes">
+                <div>
+                  <dt>workspace.run.plan.jobs</dt>
+                  <dd>找到 B 的 <code>persona.files</code>。这里应包含 F2，表示计划允许它读取站点说明。</dd>
+                </div>
+                <div>
+                  <dt>workspace.run.works</dt>
+                  <dd>
+                    找到 B 的 <code>trace</code>，查看工具名称和 <code>observations</code>。重点查找返回的文件编号
+                    F2、页码 2 和维护原文。
+                  </dd>
+                </div>
+                <div>
+                  <dt>workspace.run.editions</dt>
+                  <dd>
+                    找到要检查的版本，核对 <code>body</code> 中的引用和 <code>sources</code> 中的
+                    <code>F2:p2</code>。仅有文件授权无法证明这页已经读过。
+                  </dd>
+                </div>
+              </dl>
+              <p>
+                如果后续重新分工或重跑，先用运行 ID 在
+                <code>completed</code> 中找回对应轮次。导出文件可能含材料原文、工具参数和用户消息，分享前请检查内容。
+              </p>
+            </div>
+          </details>
+          <details class="developer">
+            <summary>按职责查找实现模块</summary>
+            <div class="detail-inner">
+              <p>以下路径相对于 Agent Lab 应用源码根目录。公开的 GitHub 仓库只包含文档和示例。</p>
+              <dl class="routes">
+                <div>
+                  <dt>ui/Studio.tsx · ui/documents.ts</dt>
+                  <dd>用户提交、文件解析、页码索引和工作空间状态更新。</dd>
+                </div>
+                <div>
+                  <dt>server/main.ts · server/visits.ts</dt>
+                  <dd>入口路由、浏览器会话和工作空间归属。</dd>
+                </div>
+                <div>
+                  <dt>server/workspace.ts · server/designer.ts</dt>
+                  <dd>工作空间生命周期、偏好与配置设计、用户介入和改版。</dd>
+                </div>
+                <div>
+                  <dt>server/open.ts · shared/catalog.ts</dt>
+                  <dd>生成并校验角色计划，推导可用工具，组装授权材料子集。</dd>
+                </div>
+                <div>
+                  <dt>server/session.ts · server/isolates.ts</dt>
+                  <dd>并行和串行调度、进程通信、中断、重新分派和回收。</dd>
+                </div>
+                <div>
+                  <dt>engine/pi.ts · server/pi-provider.ts</dt>
+                  <dd>执行员对话循环与宿主模型代理。管理层推理由 server/bailian.ts 发起。</dd>
+                </div>
+                <div>
+                  <dt>server/operations.ts · server/review.ts</dt>
+                  <dd>工具返回、引用校验、修订分派及版本保留。</dd>
+                </div>
+                <div>
+                  <dt>engine/executor.ts · server/broker.ts</dt>
+                  <dd>固定求解步骤与工况权限。切片检查在 engine/numeric.ts。</dd>
+                </div>
+              </dl>
+            </div>
+          </details>
+        </section>
+        <section id="platform">
+          <div class="overline">09 <i></i> 平台演进</div>
+          <h2>从体验机到 YatCC 平台</h2>
+          <p class="answer">
+            体验站把调度、材料和计算放在同一台云主机上，模型推理由百炼提供。下面是<strong>目标架构</strong>。接入共享平台后，管理层可以提出资源需求，平台根据真实权限、库存和预算决定能否分配。
+          </p>
+          <figure class="platform">
+            <div class="plate-bar">
+              <span class="fig-no">FIG. 04 <i></i> 计划中的服务分工</span><span class="proposed">接入设计</span>
+            </div>
+            <div class="platform-map">
+              <div class="tier entry-tier"><b>Workspace</b><span>提交目标与材料　/　查看方案与成果</span></div>
+              <div class="downlink"><span>统一服务接口</span></div>
+              <div class="tier agents-tier">
+                <b>Agent 任务运行服务</b>
+                <div>
+                  <span>管理层<br /><em>规划与验收</em></span
+                  ><span>执行框架<br /><em>上下文与工具反馈</em></span
+                  ><span>流程引擎<br /><em>编排、持久化与恢复</em></span>
+                </div>
+              </div>
+              <div class="downlink"><span>按任务授权</span></div>
+              <div class="service-row">
+                <div><b>Data Fab</b><span>数据与知识</span></div>
+                <div><b>Tool Box</b><span>工具与应用</span></div>
+                <div><b>AI Hub</b><span>模型与用量</span></div>
+              </div>
+              <div class="downlink"><span>申请与回收</span></div>
+              <div class="tier ol-tier"><b>OL Lab</b><span>执行环境与算力调度</span></div>
+              <p class="infra">计算集群　·　云资源　·　服务器　·　工作站</p>
+            </div>
+            <figcaption>
+              图中按职责划分服务。体验版已验证单机上的分工、授权、调用、验收与回收。共享服务、跨机调度和故障恢复还需接入与验证。
+            </figcaption>
+          </figure>
+          <h3>以后需要付费 GPU，谁来确认？</h3>
+          <p>
+            <strong>目前不会自动申请 GPU。</strong>体验站只用 ECS 的 CPU
+            执行本地计算，提交任务仍会消耗服务方的百炼额度。模型调用和租用 GPU 是两笔不同的费用。
+          </p>
+          <div class="proposal">
+            <b>拟议的付费流程</b>
+            <ol>
+              <li>
+                <strong>先展示计划。</strong>说明为什么需要
+                GPU，列出设备类型、数量、预计时长、计费来源和费用估算。能用已有资源时，同时列出可行的替代方案。
+              </li>
+              <li>
+                <strong>由有预算权限的人确认。</strong
+                >明确费用上限和授权范围。确认前不提交付费作业，申请超出原授权时重新确认。
+              </li>
+              <li>
+                <strong>分配后跟踪，结束时释放。</strong
+                >记录资源申请与任务的对应关系。对成功、中断和失败都核对释放状态，最后列出实际消耗。
+              </li>
+            </ol>
+          </div>
+          <p>
+            要把单机执行替换为集群作业，还需要处理镜像版本、作业队列、数据挂载、进度回传、取消和资源释放。只把网页或宿主服务搬到一台带
+            GPU 的服务器上，并不会自动获得这些能力。
+          </p>
+        </section>
+
+        <section id="adoption">
+          <div class="overline">10 <i></i> 接入评估</div>
+          <h2>团队采用前，先做三项验证</h2>
+          <ol class="checks">
+            <li>
+              <h3>核对数据边界</h3>
+              <p>
+                用两份非敏感样例，检查每个角色拿到了哪些原件。再在绕流演示中开启「越权演练」，观察 A 首次申请 B
+                的数据时，系统是否拒绝、回收旧进程并重新分派。
+              </p>
+            </li>
+            <li>
+              <h3>复算关键结论</h3>
+              <p>
+                用<a href="../samples/观测周报示例.zip" download>周报材料包</a>核算早班 19 条、晚班 11
+                条。确认报告能回到第 2 页的维护记录，也能指出缺少有效采样时长，无法比较单位时间效率。
+              </p>
+            </li>
+            <li>
+              <h3>检查中断与交付</h3>
+              <p>
+                中途打断一次任务，查看活跃进程是否归零。继续后检查原有版本能否对比，证据能否导出。重要结果要在服务重启前保存。
+              </p>
+            </li>
+          </ol>
+          <h3>当前部署边界</h3>
+          <div class="table-wrap">
+            <table class="limits">
+              <caption>
+                体验站与长期部署的区别
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">能力</th>
+                  <th scope="col">当前体验站</th>
+                  <th scope="col">团队部署前还要做什么</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">模型与计算</th>
+                  <td data-name="当前体验站">百炼 DeepSeek V4.1 Flash 直连，计算使用 ECS CPU。</td>
+                  <td data-name="团队部署前还要做什么">
+                    若需统一使用 AI Hub、OL 或 GPU，要接入模型网关、队列、配额、取消及回收机制。
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">工具与材料</th>
+                  <td data-name="当前体验站">
+                    只读材料、表格工具、预置 MCP 检索和专用求解器。配置设计员可查公开目录，不会自动安装候选服务。
+                  </td>
+                  <td data-name="团队部署前还要做什么">
+                    为组织的数据源实现权限映射、访问审计、出站审查及工具版本管理。
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">会话与存储</th>
+                  <td data-name="当前体验站">浏览器会话隔离，单进程内存保存。服务重启后历史不可恢复。</td>
+                  <td data-name="团队部署前还要做什么">
+                    接入组织身份、持久化与删除策略，验证跨租户隔离、故障恢复和审计留存。
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="closing">
+            如果一项任务没有固定交接规则，也不需要保留可复查的过程，直接用熟悉的助手通常就够了。若团队要共享工具和数据，又要知道每项结论怎样得出，可以从一份真实但已脱敏的任务开始验证。
+          </p>
+          <div class="jump-links">
+            <a href="../"
+              >返回使用指南 <svg class="ic"><use href="#next" /></svg></a
+            ><a href="#overview">回到系统总图 ↑</a>
+          </div>
+        </section>
+      </main>
+    </div>
+    <footer>
+      <div class="wrap foot">
+        <div>
+          <a class="brand" href="../"
+            ><img src="../assets/mark.svg" alt="" width="25" height="27" /><b>YatCC</b> Agent Lab</a
+          ><span>中山大学 · arcSYSu LAB</span>
+        </div>
+        <div>
+          <a href="../">使用指南</a
+          ><a href="https://github.com/ouyangyipeng/yatcc-agent-lab-guide"
+            >文档仓库 <svg class="ic"><use href="#external" /></svg
+          ></a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

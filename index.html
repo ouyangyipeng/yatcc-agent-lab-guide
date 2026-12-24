@@ -58,6 +58,9 @@
           <a href="#layers">三层架构</a>
           <a href="#sphere">绕流实验</a>
           <a href="#faq">常见问题</a>
+          <a href="architecture/" class="doc-target"
+            >开发者文档 <svg class="ic"><use href="#right" /></svg
+          ></a>
         </nav>
         <div class="actions">
           <a
@@ -80,7 +83,12 @@
       <section id="overview" class="hero" aria-labelledby="hero-title">
         <div class="wrap spread">
           <div class="intro">
-            <div class="eyebrow first"><span>使用指南</span><i></i>FIELD GUIDE</div>
+            <div class="guide-switch">
+              <div class="eyebrow first"><span>使用指南</span><i></i>FIELD GUIDE</div>
+              <a class="mobile-doc-target" href="architecture/"
+                >开发者文档 <svg class="ic"><use href="#right" /></svg
+              ></a>
+            </div>
             <h1 id="hero-title">一个目标<span>三层协作</span></h1>
             <p>
               把目标和材料交给 YatCC Agent
@@ -392,6 +400,12 @@
               </p>
             </article>
           </div>
+          <a class="dev-bridge" href="architecture/">
+            <span><b>设计与架构</b><span>查看任务怎样分派、权限在哪里检查，以及怎样接入一个新的求解器。</span></span>
+            <strong
+              >阅读开发者文档 <svg class="ic"><use href="#right" /></svg
+            ></strong>
+          </a>
         </div>
       </section>
       <section class="part experiment" id="sphere" aria-labelledby="sphere-title">
@@ -480,6 +494,23 @@
               <summary>实际工作和原理演示，应该从哪里开始？</summary>
               <p>
                 自己的任务从「打开工作台」进入，提交后自动组装团队并开始执行。如果想逐步查看计划、批准权限、观察求解过程，请进入「绕流实验」下的原理演示。阅读本指南、播放短片和切换参考切片都不会调用模型。
+              </p>
+            </details>
+            <details>
+              <summary>需要我安装软件或给每位成员配工具吗？</summary>
+              <p>
+                使用体验站时不需要。上传材料并说明目标后，系统会在已接入的工具里选择合适的组合，分配可读文件，启动执行进程。你也可以在「任务偏好」里指定分工。<a
+                  href="architecture/#environment"
+                  >了解哪些配置会随任务变化</a
+                >。
+              </p>
+            </details>
+            <details>
+              <summary>计算在哪里完成？会自动租用付费 GPU 吗？</summary>
+              <p>
+                目前用香港体验机的 CPU
+                处理表格和运行求解器，模型推理交给阿里云百炼。提交任务会使用服务方的模型额度，不会替你购买 GPU
+                或创建云主机。<a href="architecture/#platform">查看后续算力接入设计</a>。
               </p>
             </details>
             <details>

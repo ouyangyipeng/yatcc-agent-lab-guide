@@ -8,7 +8,7 @@ const scrollMode = () => (reduced.matches ? "instant" : "smooth");
 
 const nav = byId("nav");
 const menu = byId("menu");
-const navLinks = all("#nav a");
+const navLinks = all('#nav a[href^="#"]');
 function toggleMenu(open) {
   menu.setAttribute("aria-expanded", String(open));
   menu.setAttribute("aria-label", open ? "关闭目录" : "打开目录");
